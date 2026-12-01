@@ -235,6 +235,14 @@ it cannot tell whether the human asked for it, so it fails closed.
   membership's messages; a membership whose hooks never match relies on D1 (pull). S2
   showed each session has its own id, shared by its MCP server and its hooks only, so no
   process-tree walk is needed in Claude Code.
+- Hooks act only for the session's main agent (ADR-038). Claude Code fires the same
+  `PreToolUse`/`PostToolUse` hooks for a tool call made inside a subagent (including a
+  background agent) or an in-process teammate, with the session's `session_id` and an
+  added `agent_id`. Context such a hook returns goes to the subagent, not to the agent the
+  human talks to. So a hook whose input has a non-empty string `agent_id` does nothing:
+  no output, no item claimed, no warning recorded, and it doesn't cancel the D3 waiter
+  (section 6). `agent_type` alone doesn't count: Claude Code also sets it on the main
+  thread of a session started with `--agent`.
 - A room is removed locally (status `ended`, secret and keys deleted, binding removed)
   when the relay closes with 4003 or 4002, when the peer leaves, or at the `expires_at`
   the relay reported in `joined` (`02-protocol.md` §5). Before the first `joined`, a
@@ -872,7 +880,7 @@ removes the flag when no such room remains.
 | `SessionStart` (all sources) | If the project has an active room: `additionalContext` = one-paragraph reminder (paired with whom, how messages arrive, follow the pairwire skill). This re-orients the agent after `compact`/`resume`. |
 | every hook | REQ-SAFE-5: if a room is active, the hook input's `permission_mode` is `bypassPermissions` or `auto` (S6: both run `send` without a prompt), and the hook input's `session_id` is not in `bypass_warned_sessions`, show the human a warning and add the `session_id` (once per session, so a restart in bypass mode warns again) The warning is a `systemMessage`, which Claude Code shows the human as a grey "<Event> says: …" line from `UserPromptSubmit`, `PostToolUse` and `Stop` hooks, but not from `SessionStart` (S1b); the model doesn't see it. So `SessionStart` never warns; the next other hook does. Checked in every hook because pairing and mode changes happen mid-session. |
 | `UserPromptSubmit` | Reset `hop_count` to 0 (human input), **unless the prompt starts with `<task-notification>`**: Claude Code submits a D3 wake, and the result of any other background task, as a prompt of that form, and `UserPromptSubmit` fires for it (S3). It is not human input, so it must not reset the budget (INV-6). Cancel this session's D3 waiter. Inject undelivered messages as `additionalContext`. |
-| `PostToolUse` (all tools) | Cancel this session's D3 waiter. Inject undelivered messages as `additionalContext`. Mark them delivered. |
+| `PostToolUse` (all tools) | Cancel this session's D3 waiter. Inject undelivered messages as `additionalContext`. Mark them delivered. A call made inside a subagent or teammate (input has `agent_id`, section 3) does none of this: the items wait for the main agent's next hook, or wake it if it is idle. |
 | `Stop` | Claude Code shows a blocking reason to the human as "Stop hook error: <reason>" (S1), so the reason starts with a plain line such as "pairwire: new message(s) from your collaborator; handling them before stopping." If there are undelivered items (messages or local notices, section 5) and `auto_continue` is true: `{"decision":"block","reason": <rendered messages>}` so the agent handles them before stopping. Mark them delivered. Otherwise exit 0. Blocks only for **new** messages, so it cannot loop on its own; cross-agent ping-pong is bounded by both sides' hop budgets. |
 
 ### D3 wake: the `stop-wait` waiter (S3)
@@ -920,8 +928,10 @@ Waiter protocol (over the room's `ctl.sock`, section 1):
    stderr and exits 2.
 5. `UserPromptSubmit` and `PostToolUse` send `{"op":"wait_cancel","session":…}`
    (fire-and-forget, 50 ms connect timeout, errors ignored); the server closes that
-   session's waiter with `{"t":"cancelled"}` and it exits 0. So a waiter is pending only
-   while the session is idle, apart from the moment between a `Stop` block and the
+   session's waiter with `{"t":"cancelled"}` and it exits 0. A subagent's or teammate's
+   `PostToolUse` (input has `agent_id`, section 3) sends nothing: the main agent is idle
+   while a background agent works, and its waiter must stay. So a waiter is pending only
+   while the main agent is idle, apart from the moment between a `Stop` block and the
    agent's next tool call. A message arriving in that moment still reaches the agent
    exactly once, because whichever path takes an item first marks it delivered.
 6. If the connection drops (MCP server exited or restarted), the waiter exits 0. The next

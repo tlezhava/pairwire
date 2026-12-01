@@ -199,6 +199,11 @@ From then on it fails CI.
   wakes it; another session's waiter, `delivery: pull`, `auto_continue: false`, an
   unreachable `ctl.sock`, a dropped connection and SIGTERM all end it with exit 0 and no
   output; it has no timer of its own.
+- Subagents (ADR-038): a `post-tool-use` hook whose input has the owning `session_id` and an
+  `agent_id` prints nothing, claims nothing (the item is still undelivered for the main
+  agent's next hook and `inbox`), records no REQ-SAFE-5 warning, and leaves a pending D3
+  waiter in place (it still wakes for the item); an `agent_type` without `agent_id` changes
+  nothing.
 - Internal error → exit 0, no output, error logged.
 
 ### Control-channel server proof (M7)

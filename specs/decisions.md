@@ -1295,6 +1295,32 @@ secret is the only credential, so "member" is all a HELLO proves. A late joiner 
 sent before it joined. Sending costs `capacity − 1` frames. The hosted relay needs a deploy
 before group rooms work on it.
 
+## ADR-038 Subagents' hooks don't deliver (0.4.1)
+
+Status: accepted (2026-12-01). Field report: a starter in Claude Code 2.1.332 ran
+`/pairwire:start` while a background agent was still working. The collaborator joined; the
+`peer_joined` notice was marked delivered, yet the main agent and the human never saw it.
+The session's transcripts show why: the background agent's next Bash call fired the
+plugin's `PostToolUse` hook, whose input carried the session's own `session_id`, so the
+hook matched the binding, claimed the notice and returned it as `additionalContext`, which
+Claude Code added to the subagent's conversation. The subagent ignored it. The same hook
+also sent `wait_cancel`, so the D3 waiter that would have woken the idle main agent was gone
+as well. Claude Code's hooks reference documents the extra fields: tool hooks fired inside a
+subagent or in-process teammate carry `agent_id` and `agent_type`. Changes `04-client.md`
+sections 3 and 6 and `07-testing.md`. No invariant changes.
+
+Decision: a hook whose input has a non-empty string `agent_id` does nothing, and doesn't
+cancel the waiter. `agent_type` alone is not enough, because Claude Code sets it on the main
+thread of a session started with `--agent`. Items then reach the main agent through its own
+next hook, the D3 waiter while it is idle (it is idle while a background agent works), or
+`inbox`.
+
+Trade-offs. While a foreground subagent works, the main agent's turn is still open, so items
+wait until the subagent returns and the main agent's next tool call or `Stop`; that delay is
+the price of not handing a message to an agent that doesn't act for the human. A subagent
+can still call pairwire's MCP tools itself (`inbox`, `send`); the skill already directs
+those to the main agent's judgment, and `send` keeps its approval prompt.
+
 ## Spike findings
 
 ### S1 Hook delivery in Claude Code: mostly answered (2026-10-15)
