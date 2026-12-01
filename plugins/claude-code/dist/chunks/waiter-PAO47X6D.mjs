@@ -1,6 +1,11 @@
 import { createRequire as __pwCreateRequire } from "node:module";
 const require = __pwCreateRequire(import.meta.url);
 import {
+  fromSubagent
+} from "./chunk-YCCLCNMG.mjs";
+import "./chunk-JQBGP4IW.mjs";
+import "./chunk-WZA2KPHW.mjs";
+import {
   ctlCall,
   ctlTarget
 } from "./chunk-FUN6BANO.mjs";
@@ -27,6 +32,8 @@ function locate(stdin, o, forWaiting) {
   } catch {
     return null;
   }
+  if (typeof input !== "object" || input === null) return null;
+  if (fromSubagent(input)) return null;
   const binding = bindingOfSession(o.home, resolveProjectDir(o.env, input.cwd ?? o.cwd), input.session_id);
   if (!binding) return null;
   if (!isProcessAlive(binding.owner_pid)) return null;

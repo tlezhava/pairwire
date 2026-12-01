@@ -1,14 +1,19 @@
 import { createRequire as __pwCreateRequire } from "node:module";
 const require = __pwCreateRequire(import.meta.url);
 import {
-  WAKE_PROMPT,
+  fromSubagent,
+  hookDialect
+} from "./chunk-YCCLCNMG.mjs";
+import {
   announceWake,
   isHumanPrompt
-} from "./chunk-L6YYVVLS.mjs";
+} from "./chunk-JQBGP4IW.mjs";
 import {
-  claimUndelivered,
   renderItemsFor
-} from "./chunk-U5GM4BUZ.mjs";
+} from "./chunk-NPQWDDBT.mjs";
+import {
+  claimUndelivered
+} from "./chunk-WZA2KPHW.mjs";
 import {
   peopleLabel
 } from "./chunk-GRSVGBV2.mjs";
@@ -36,84 +41,6 @@ import {
   renderForHook
 } from "./chunk-NJ2ULMK2.mjs";
 import "./chunk-KARZWXGF.mjs";
-
-// packages/client/src/hook-dialect.ts
-var HOOK_DIALECTS = ["claude", "gemini", "cursor"];
-var CLAUDE_EVENTS = {
-  "session-start": "SessionStart",
-  "user-prompt-submit": "UserPromptSubmit",
-  "post-tool-use": "PostToolUse",
-  stop: "Stop"
-};
-var GEMINI_EVENTS = {
-  "session-start": "SessionStart",
-  "user-prompt-submit": "BeforeAgent",
-  "post-tool-use": "AfterTool",
-  stop: "AfterAgent"
-};
-var nonEmpty = (out) => Object.keys(out).length > 0 ? out : null;
-var text = (v) => typeof v === "string" ? v : void 0;
-function claudeLike(names) {
-  return (event, o) => {
-    if (!o) return null;
-    const out = {};
-    if (o.warning) out.systemMessage = o.warning;
-    if (o.context !== void 0) out.hookSpecificOutput = { hookEventName: names[event], additionalContext: o.context };
-    if (o.blockReason !== void 0) {
-      out.decision = "block";
-      out.reason = o.blockReason;
-    } else if (o.wake) {
-      out.decision = "block";
-      out.reason = WAKE_PROMPT;
-    }
-    return nonEmpty(out);
-  };
-}
-var claude = {
-  name: "claude",
-  input: (raw) => raw,
-  canShow: () => true,
-  wakeText: false,
-  warns: true,
-  output: claudeLike(CLAUDE_EVENTS)
-};
-var gemini = {
-  name: "gemini",
-  input: (raw) => raw,
-  canShow: () => true,
-  wakeText: true,
-  warns: true,
-  output: claudeLike(GEMINI_EVENTS)
-};
-var cursor = {
-  name: "cursor",
-  input: (raw) => {
-    const roots = raw.workspace_roots;
-    const root = Array.isArray(roots) && typeof roots[0] === "string" && roots[0] !== "" ? roots[0] : void 0;
-    const input = {};
-    const session = text(raw.conversation_id);
-    const cwd = root ?? text(raw.cwd);
-    const prompt = text(raw.prompt);
-    if (session !== void 0) input.session_id = session;
-    if (cwd !== void 0) input.cwd = cwd;
-    if (prompt !== void 0) input.prompt = prompt;
-    return input;
-  },
-  canShow: (event) => event !== "user-prompt-submit",
-  wakeText: true,
-  warns: false,
-  output: (event, o) => {
-    if (event === "user-prompt-submit") return { continue: true };
-    if (!o) return null;
-    if (event === "stop") return o.wake ? { followup_message: WAKE_PROMPT } : null;
-    return o.context !== void 0 ? { additional_context: o.context } : null;
-  }
-};
-var DIALECTS = { claude, gemini, cursor };
-function hookDialect(env) {
-  const name = env.PAIRWIRE_HOOK_DIALECT?.trim() ?? "";
-  return HOOK_DIALECTS.includes(name) ? DIALECTS[name] : claude;
-}
 
 // packages/client/src/process-tree.ts
 import { execFileSync } from "node:child_process";
@@ -147,9 +74,9 @@ function psTable() {
     return null;
   }
 }
-function parseProcessTable(text2) {
+function parseProcessTable(text) {
   const table = /* @__PURE__ */ new Map();
-  for (const line of text2.split("\n")) {
+  for (const line of text.split("\n")) {
     const m = /^\s*(\d+)\s+(\d+)\s*$/.exec(line);
     if (m) table.set(Number(m[1]), Number(m[2]));
   }
@@ -164,7 +91,8 @@ function runHook(event, stdin, o) {
   const dialect = hookDialect(o.env);
   let outcome = null;
   try {
-    outcome = hook(event, dialect.input(parseInput(stdin)), dialect, o);
+    const raw = parseInput(stdin);
+    if (!fromSubagent(raw)) outcome = hook(event, dialect.input(raw), dialect, o);
   } catch (e) {
     hookErrorLogger(o.home).error("hook_failed", e, { hook: event });
   }
@@ -225,8 +153,8 @@ ${rendered.text}`;
 function ownedBinding(bindings, session, project, dialect, o) {
   const newest = [...bindings].sort((a, b) => b.updated_at - a.updated_at);
   if (dialect.name === "cursor") {
-    const cursor2 = newest.filter((b) => b.owner_harness === "cursor");
-    return cursor2.find((b) => isProcessAlive(b.owner_pid)) ?? cursor2[0] ?? null;
+    const cursor = newest.filter((b) => b.owner_harness === "cursor");
+    return cursor.find((b) => isProcessAlive(b.owner_pid)) ?? cursor[0] ?? null;
   }
   const bySession = newest.find((b) => sessionOwnsBinding(b, session));
   if (bySession) return bySession;

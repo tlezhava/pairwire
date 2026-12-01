@@ -56,6 +56,13 @@ const GEMINI_EVENTS: Record<DialectEvent, string> = {
   stop: "AfterAgent",
 };
 
+/**
+ * Whether a hook fired inside a subagent or in-process teammate (04 §3, ADR-038): Claude Code
+ * then adds `agent_id` while keeping the session's `session_id`, and any context goes to the
+ * subagent. `agent_type` alone is the main thread of a session started with `--agent`.
+ */
+export const fromSubagent = (raw: Record<string, unknown>): boolean => typeof raw.agent_id === "string" && raw.agent_id !== "";
+
 const nonEmpty = (out: Record<string, unknown>) => (Object.keys(out).length > 0 ? out : null);
 const text = (v: unknown) => (typeof v === "string" ? v : undefined);
 

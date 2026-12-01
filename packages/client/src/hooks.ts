@@ -6,7 +6,7 @@ import { displayName, renderForHook } from "@pairwire/core";
 import { peopleLabel } from "./group-files.js";
 import { adoptOwnerSession, folderBindings, isProcessAlive, readHarnessPid, sessionOwnsBinding, type Binding } from "./binding.js";
 import { DEFAULT_CONFIG, loadConfig, pushes, type Config } from "./config.js";
-import { hookDialect, type HookDialect, type HookInput, type HookOutcome } from "./hook-dialect.js";
+import { fromSubagent, hookDialect, type HookDialect, type HookInput, type HookOutcome } from "./hook-dialect.js";
 import { writeFileAtomic } from "./fs-util.js";
 import { hookErrorLogger } from "./log.js";
 import { cursorMissPath } from "./paths.js";
@@ -36,7 +36,9 @@ export function runHook(event: HookEvent, stdin: string, o: HookOptions): string
   const dialect = hookDialect(o.env);
   let outcome: HookOutcome | null = null;
   try {
-    outcome = hook(event, dialect.input(parseInput(stdin)), dialect, o);
+    const raw = parseInput(stdin);
+    // A subagent's hook acts for nobody: its context would go to the subagent (ADR-038).
+    if (!fromSubagent(raw)) outcome = hook(event, dialect.input(raw), dialect, o);
   } catch (e) {
     hookErrorLogger(o.home).error("hook_failed", e, { hook: event });
   }
