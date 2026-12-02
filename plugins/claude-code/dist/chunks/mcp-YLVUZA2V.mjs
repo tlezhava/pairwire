@@ -83,7 +83,7 @@ import {
 } from "./chunk-H3AY57FF.mjs";
 import {
   CLIENT_VERSION
-} from "./chunk-YWOZ2NUT.mjs";
+} from "./chunk-P6QOO3TX.mjs";
 import {
   $ZodObject,
   $ZodType,

@@ -17,7 +17,7 @@ async function readStdin() {
 async function main(argv) {
   const [command] = argv;
   if (command === "mcp") {
-    const { runMcpServer } = await import("./chunks/mcp-2A6O4FM2.mjs");
+    const { runMcpServer } = await import("./chunks/mcp-YLVUZA2V.mjs");
     await runMcpServer();
     return -1;
   }
@@ -54,7 +54,7 @@ async function main(argv) {
     return runPurge({ home: pairwireHome(), out: process.stdout, all: flags.has("--all"), force: flags.has("--force") });
   }
   if (command === "install") {
-    const { defaultInstallOptions, Installer, InstallError, printConfig, runningPluginRoot } = await import("./chunks/install-LIF34HOQ.mjs");
+    const { defaultInstallOptions, Installer, InstallError, printConfig, runningPluginRoot } = await import("./chunks/install-DTBLCWES.mjs");
     const args = argv.slice(1);
     try {
       const printFor = args.indexOf("--print-config");
@@ -78,7 +78,7 @@ async function main(argv) {
         return 0;
       }
       if (args.includes("--cursor")) {
-        const { CursorInstaller, defaultCursorOptions } = await import("./chunks/install-cursor-H4XMVFNO.mjs");
+        const { CursorInstaller, defaultCursorOptions } = await import("./chunks/install-cursor-GJM7NHSY.mjs");
         const opts = defaultCursorOptions(process.env, process.stdout, pairwireHome());
         if (!opts) throw new InstallError("Run this from the pairwire bundle (dist/pairwire.mjs).");
         const installer = new CursorInstaller(opts);

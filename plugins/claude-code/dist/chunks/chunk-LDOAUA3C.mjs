@@ -2,7 +2,7 @@ import { createRequire as __pwCreateRequire } from "node:module";
 const require = __pwCreateRequire(import.meta.url);
 import {
   CLIENT_VERSION
-} from "./chunk-YWOZ2NUT.mjs";
+} from "./chunk-P6QOO3TX.mjs";
 import {
   findDistDir
 } from "./chunk-HDMYU3UC.mjs";
