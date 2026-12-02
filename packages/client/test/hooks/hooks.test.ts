@@ -193,6 +193,27 @@ describe("hooks: ownership and safety", () => {
     expect(h.state().hop_count).toBe(5);
   });
 
+  it("REQ-MSG-2 a subagent's PostToolUse (agent_id, same session_id) takes nothing; the main agent gets it (ADR-038)", () => {
+    const h = setup();
+    h.message("for the main agent");
+    const sub = { agent_id: "a9b901c29c5a29d1a", agent_type: "general-purpose", permission_mode: "auto" };
+    expect(h.run("post-tool-use", "post-tool-use-bash", sub)).toBeNull();
+    expect(readDelivered(h.home, ROOM).size).toBe(0);
+    expect(h.state().bypass_warned_sessions).toEqual([]);
+    // An agent_type without agent_id is the main thread of a session started with --agent.
+    const main = h.run("post-tool-use", "post-tool-use-bash", { agent_type: "reviewer" });
+    expect(context(main)).toContain("for the main agent");
+    expect(readDelivered(h.home, ROOM).size).toBe(1);
+  });
+
+  it("an empty or non-string agent_id is not a subagent", () => {
+    const h = setup();
+    h.message("one");
+    expect(context(h.run("post-tool-use", "post-tool-use-bash", { agent_id: "" }))).toContain("one");
+    h.message("two");
+    expect(context(h.run("post-tool-use", "post-tool-use-bash", { agent_id: 7 }))).toContain("two");
+  });
+
   it("REQ-SAFE-5 warns once per session in auto or bypassPermissions mode, and again for a new session", () => {
     const h = setup();
     expect(h.run("post-tool-use", "post-tool-use-bash", { permission_mode: "default" })).toBeNull();

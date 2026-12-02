@@ -4,6 +4,7 @@
 // quietly. It has no timer of its own: a waiter that exits 0 is not replaced until a turn ends.
 import { bindingOfSession, isProcessAlive } from "./binding.js";
 import { loadConfig, pushes } from "./config.js";
+import { fromSubagent } from "./hook-dialect.js";
 import { ctlCall, ctlTarget, type CtlTarget } from "./ctl-client.js";
 import type { WaitFrame } from "./ctl-server.js";
 import { hookErrorLogger } from "./log.js";
@@ -35,6 +36,9 @@ function locate(stdin: string, o: Pick<WaiterOptions, "home" | "env" | "cwd">, f
   } catch {
     return null;
   }
+  if (typeof input !== "object" || input === null) return null;
+  // A subagent's tool call doesn't make the main agent busy: its waiter stays (ADR-038).
+  if (fromSubagent(input as Record<string, unknown>)) return null;
   const binding = bindingOfSession(o.home, resolveProjectDir(o.env, input.cwd ?? o.cwd), input.session_id);
   if (!binding) return null;
   if (!isProcessAlive(binding.owner_pid)) return null;

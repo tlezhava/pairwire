@@ -73,6 +73,18 @@ describe("D3 waiter (stop-wait)", () => {
     expect(await w.done).toBe(0);
   });
 
+  it("REQ-MSG-4 a subagent's busy hook leaves it pending, so the idle main agent still wakes (ADR-038)", async () => {
+    const { a, b } = await idleA();
+    const w = waiter(a);
+    expect(await pending(w)).toBe(true);
+    const sub = JSON.stringify({ ...JSON.parse(w.input), hook_event_name: "PostToolUse", agent_id: "a9b901c29c5a29d1a", agent_type: "general-purpose" });
+    await cancelWaiter(sub, { home: a.home, env: {}, cwd: a.project });
+    expect(await pending(w)).toBe(true);
+    await b.session.send({ kind: "question", body: "Joined, can you see me?" });
+    expect(await w.done).toBe(2);
+    expect(w.stderr()).toContain("Joined, can you see me?");
+  });
+
   it("an ack never wakes it, and it has no timer of its own", async () => {
     const { a } = await idleA();
     const w = waiter(a);

@@ -260,7 +260,7 @@ describe("hold mode", () => {
     expect(second.settled()).toBeNull();
     a.session.shutdown();
     await until(() => second.settled() !== null, 5000, "waiter ends");
-  });
+  }, 20_000); // its own waits can exceed the 5 s default on a slow Windows runner
 
   it("REQ-SAFE-6 Codex users are told the terminal command in the notice, footer, status, log and usage (04 §10)", async () => {
     const TERMINAL = "`node ~/.pairwire/bin/dist/pairwire.mjs ctl accept` in a terminal";

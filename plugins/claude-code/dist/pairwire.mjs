@@ -17,7 +17,7 @@ async function readStdin() {
 async function main(argv) {
   const [command] = argv;
   if (command === "mcp") {
-    const { runMcpServer } = await import("./chunks/mcp-KKIRDIW2.mjs");
+    const { runMcpServer } = await import("./chunks/mcp-2A6O4FM2.mjs");
     await runMcpServer();
     return -1;
   }
@@ -27,21 +27,21 @@ async function main(argv) {
     const opts = { home: pairwireHome(), env: process.env, cwd: process.cwd() };
     if (event === "stop-wait") {
       for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.once(sig, () => process.exit(0));
-      const { runStopWait } = await import("./chunks/waiter-3MYYS5P2.mjs");
+      const { runStopWait } = await import("./chunks/waiter-PAO47X6D.mjs");
       return runStopWait(stdin, { ...opts, stderr: process.stderr });
     }
-    const { HOOK_EVENTS, runHook } = await import("./chunks/hooks-OIT2BOA2.mjs");
+    const { HOOK_EVENTS, runHook } = await import("./chunks/hooks-UIKMF6MN.mjs");
     if (!HOOK_EVENTS.includes(event ?? "")) return 0;
     const out = runHook(event, stdin, opts);
     if (out) process.stdout.write(out + "\n");
     if (event === "user-prompt-submit" || event === "post-tool-use") {
-      const { cancelWaiter } = await import("./chunks/waiter-3MYYS5P2.mjs");
+      const { cancelWaiter } = await import("./chunks/waiter-PAO47X6D.mjs");
       await cancelWaiter(stdin, opts);
     }
     return 0;
   }
   if (command === "ctl") {
-    const { runCtl } = await import("./chunks/ctl-MVYLHU7V.mjs");
+    const { runCtl } = await import("./chunks/ctl-LWBTYIC5.mjs");
     return runCtl(argv.slice(1), { stdin: process.stdin, stdout: process.stdout, env: process.env, cwd: process.cwd() });
   }
   if (command === "doctor") {
