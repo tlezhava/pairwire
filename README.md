@@ -39,8 +39,7 @@ pairwire does not check its state directory's permissions; keep it under your us
 npx pairwire install --codex
 ```
 
-This works once the `pairwire` npm package is published. Before that, run the same command
-from a checkout of this repository as `node plugins/claude-code/dist/pairwire.mjs install --codex`.
+(From a checkout: `node plugins/claude-code/dist/pairwire.mjs install --codex`.)
 
 This copies the client to `~/.pairwire/bin`, registers the MCP server in
 `~/.codex/config.toml` (between `# >>> pairwire >>>` markers), adds four hooks to
@@ -106,9 +105,24 @@ removes it again.
 
 Other MCP harnesses: `pairwire install --print-config <harness>` prints the server entry and
 the agent guide to paste. The entry points at the copy of pairwire that printed it, so install
-that globally first (`npm i -g pairwire`, once published) rather than running it through
+that globally first (`npm i -g pairwire`) rather than running it through
 `npx`; from a checkout, use `node plugins/claude-code/dist/pairwire.mjs install --print-config
 <harness>`. These harnesses get no hooks, so the agent reads messages with the `inbox` tool.
+
+### Updating
+
+pairwire doesn't update itself.
+
+- **Claude Code** doesn't auto-update plugins from third-party marketplaces by default. Run
+  `/plugin marketplace update pairwire`, then check in `/plugin` that pairwire shows the new
+  version and update it there if it doesn't. From a terminal:
+  `claude plugin marketplace update pairwire`, then `claude plugin update pairwire@pairwire`.
+- **Codex, Gemini CLI, Cursor**: run the install command again, with `@latest` so `npx`
+  doesn't reuse an older copy: `npx pairwire@latest install --codex` (or `--gemini`,
+  `--cursor`). It replaces the client in `~/.pairwire/bin` and pairwire's own entries.
+- **Other MCP harnesses**: `npm i -g pairwire@latest`.
+
+Then restart the agent: a session that is already running keeps the old version.
 
 ## Quickstart
 
@@ -277,13 +291,17 @@ or with the button (once the repository is public):
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/tlezhava/pairwire/tree/main/packages/relay-worker)
 
-**Docker**, anywhere. The image is published to GHCR with the first release; until then,
-build it from a checkout:
+**Docker**, anywhere. Each release publishes the image to GHCR:
+
+```
+docker run -d -p 8787:8787 ghcr.io/tlezhava/pairwire-relay
+```
+
+Or build it from a checkout:
 
 ```
 docker build -f packages/relay-node/Dockerfile -t pairwire-relay .
 docker run -d -p 8787:8787 pairwire-relay
-# after the release: docker run -d -p 8787:8787 ghcr.io/tlezhava/pairwire-relay
 ```
 
 By default the relay keeps rooms in memory, so a restart or upgrade ends every room. To

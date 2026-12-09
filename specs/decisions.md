@@ -1321,6 +1321,24 @@ the price of not handing a message to an agent that doesn't act for the human. A
 can still call pairwire's MCP tools itself (`inbox`, `send`); the skill already directs
 those to the main agent's judgment, and `send` keeps its approval prompt.
 
+Other harnesses (checked 2026-12-09, after 0.4.1 shipped with the check applied to all of
+them). None sets `agent_id` on the main agent's hooks, so the check can't silence delivery
+there:
+- Codex (openai/codex `codex-rs/hooks/src/schema.rs` and `core/src/hook_runtime.rs`, PR
+  #22882) adds optional `agent_id`/`agent_type` to tool and prompt hooks only inside a
+  thread-spawned subagent, and omits them for the root agent; a unit test asserts the
+  omission. So the check helps there as it does in Claude Code. Its "hosted workers" seem to
+  fire tool hooks without `agent_id` (read from the source, not tried), so those still
+  deliver as before.
+- Gemini CLI's hook input (`packages/core/src/hooks/types.ts`) has no `agent_id` at all.
+- Cursor's hooks reference lists no `agent_id` (docs only, no source). Open: Cursor hooks
+  find their room by workspace folder, not by session (ADR-034), so a tool hook fired
+  inside a Cursor subagent still claims items and hands them to the subagent, the problem
+  this ADR fixes for Claude Code. Such hooks run under the subagent's own
+  `conversation_id` with nothing linking it to the parent (Cursor staff called that a bug
+  in September 2026), so pairwire can't tell them apart yet. If Cursor adds an `agent_id`,
+  recheck that it is subagent-only; the check then covers Cursor too.
+
 ## Spike findings
 
 ### S1 Hook delivery in Claude Code: mostly answered (2026-10-15)

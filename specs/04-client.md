@@ -242,7 +242,9 @@ it cannot tell whether the human asked for it, so it fails closed.
   human talks to. So a hook whose input has a non-empty string `agent_id` does nothing:
   no output, no item claimed, no warning recorded, and it doesn't cancel the D3 waiter
   (section 6). `agent_type` alone doesn't count: Claude Code also sets it on the main
-  thread of a session started with `--agent`.
+  thread of a session started with `--agent`. The check runs for every harness: Codex
+  sets `agent_id` the same way, only inside a subagent, and Gemini CLI and Cursor don't
+  send it at all, so in Cursor a subagent's hook still delivers (ADR-038, open).
 - A room is removed locally (status `ended`, secret and keys deleted, binding removed)
   when the relay closes with 4003 or 4002, when the peer leaves, or at the `expires_at`
   the relay reported in `joined` (`02-protocol.md` §5). Before the first `joined`, a
